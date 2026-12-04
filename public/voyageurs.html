@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{SHORT}} Voyageurs : billets de bus en ligne au Mali</title>
+<meta name="description" content="Réservez votre billet de bus {{NAME}} sans compte : choisissez votre trajet, votre siège, et recevez votre billet avec code QR sur WhatsApp. Bamako, Ségou, Sikasso, Mopti et plus.">
+<link rel="canonical" href="{{URL}}">
+<meta name="theme-color" content="#0B2A22"><meta name="google-site-verification" content="{{GSC}}">{{NOINDEX}}
+<meta property="og:type" content="website"><meta property="og:title" content="{{SHORT}} Voyageurs : réservez votre billet de bus"><meta property="og:description" content="Choisissez votre trajet et votre siège, payez au guichet et recevez votre billet sur WhatsApp."><meta property="og:url" content="{{URL}}"><meta property="og:image" content="{{ORIGIN}}/icons/voyageurs-og.png"><meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest/v/{{SLUG}}.webmanifest"><link rel="icon" href="/icons/voyageurs-192.png"><link rel="apple-touch-icon" href="/icons/voyageurs-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="{{SHORT}} Voyageurs">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"{{NAME}}","url":"{{URL}}","logo":"{{ORIGIN}}/icons/voyageurs-512.png","description":"Transport de voyageurs par bus au Mali : réservation de billets en ligne."}</script>
+<style>
+:root{--navy:#0B2A22;--navy2:#12382E;--gold:#C9A24A;--ink:#14201B;--muted:#56665E;--line:#D7E0DA;--bg:#EEF2EF;--card:#fff;--accent:#0E6B4B;--accent-soft:#DDEFE6;--crit:#B42318;--warn:#9A6200;--warn-soft:#FBEFD5;--ok:#17794A}
+@media (prefers-color-scheme:dark){:root{--ink:#E7EFEA;--muted:#9BABA2;--line:#27362E;--bg:#0D1411;--card:#151F1A;--accent:#3DBE8B;--accent-soft:#17382B;--warn-soft:#3A2D12;--warn:#E3A83F}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+header{background:linear-gradient(180deg,var(--navy),var(--navy2));border-bottom:3px solid var(--gold);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-left)) 14px}
+.in{max-width:680px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand b{letter-spacing:.05em;text-transform:uppercase;font-size:1.05rem}.brand small{display:block;color:#A9C2B6}
+main{max-width:680px;margin:0 auto;padding:18px max(16px,env(safe-area-inset-left)) 60px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:1.7rem;line-height:1.15;margin:0}h2{font-size:1.1rem;margin:0 0 10px}p{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 1px 2px rgba(11,42,34,.06),0 12px 28px -18px rgba(11,42,34,.35)}
+label{display:flex;flex-direction:column;gap:5px;font-size:.82rem;font-weight:600;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:13px;width:100%}
+.row{display:grid;gap:12px;grid-template-columns:1fr 1fr}@media (max-width:420px){.row{grid-template-columns:1fr}}
+button,.btn{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:13px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff}.wa{background:#1FA855;border-color:#1FA855;color:#fff}
+button:disabled{opacity:.5}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.days button{flex:none;padding:9px 13px;font-weight:600}.days button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.trip{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px;border:1px solid var(--line);border-radius:14px;width:100%;text-align:left;background:var(--card)}
+.trip b{font-size:1.25rem}.trip[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.pill{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.seats{display:grid;grid-template-columns:repeat(2,1fr) 20px repeat(2,1fr);gap:6px;max-width:300px;margin:6px auto}
+.seat{padding:9px 0;font-size:.85rem;font-weight:700}.seat[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}.seat:disabled{background:var(--line);color:var(--muted);opacity:1}
+.err{color:var(--crit);font-weight:700;min-height:1.2em}.note{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:12px;font-size:.9rem;font-weight:600}
+.ticket{border:2px dashed var(--accent);border-radius:18px;padding:18px;background:var(--card);display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.ticket dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;width:100%}.ticket dt{color:var(--muted)}.ticket dd{margin:0;font-weight:700}
+#qr{background:#fff;padding:10px;border-radius:12px;line-height:0}#qr svg,#qr img{width:190px;height:190px}
+.code{font-size:1.4rem;font-weight:800;letter-spacing:.1em}.actions{display:grid;gap:10px;width:100%}
+.foot{font-size:.82rem;color:var(--muted);text-align:center}.hidden{display:none!important}
+#install{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)}
+</style></head><body>
+<header><div class="in"><div class="brand"><b>{{SHORT}} Voyageurs</b><small>{{NAME}}</small></div><button id="share-top" class="btn" style="padding:9px 13px">Partager</button></div></header>
+<main>
+<section id="hero"><h1>Réservez votre billet de bus, sans compte.</h1><p style="margin-top:8px">Choisissez votre trajet et votre siège. Vous recevez votre billet avec code QR, que vous pouvez garder sur WhatsApp. Le paiement se fait au guichet avant le départ.</p></section>
+
+<section id="app" class="card" aria-live="polite">Chargement…</section>
+
+<section id="ticketbox" class="hidden"></section>
+
+<section class="card" id="findbox"><h2>Retrouver ou annuler ma réservation</h2><form id="find" class="stack" style="display:grid;gap:10px"><div class="row"><label>Code du billet<input id="f-ref" placeholder="SMTL-XXXXXXXX" autocapitalize="characters" autocomplete="off"></label><label>Numéro de téléphone<input id="f-ph" inputmode="tel" placeholder="70 00 00 00"></label></div><button class="btn">Afficher mon billet</button><div class="err" id="f-err" role="status"></div></form><div id="mine"></div></section>
+
+<section class="card"><h2>Partager {{SHORT}} Voyageurs</h2><p style="margin-bottom:12px">Envoyez l'adresse à un proche pour qu'il réserve lui aussi.</p><div class="actions"><a class="btn wa" id="sh-wa" target="_blank" rel="noopener">Envoyer sur WhatsApp</a><button class="btn" id="sh-copy">Copier le lien</button></div><div class="foot" id="sh-ok" role="status"></div></section>
+<p class="foot">Paiement au guichet avant le départ. Une réservation non payée est libérée après 6 heures. Aucun SMS n'est envoyé : votre billet reste sur cette page et sur votre téléphone.</p>
+</main>
+<button id="install" class="btn primary hidden">Installer l'application</button>
+<script src="/qrcode.js"></script>
+<script>
+(function(){
+var SLUG="{{SLUG}}",API="/api/public/"+SLUG,BASE=location.origin+"/v/"+SLUG,$=function(i){return document.getElementById(i)};
+var st={offer:null,from:"",to:"",date:"",time:"",seat:0,trips:null,price:0,busy:false,msg:""};
+function el(t,a,c){var e=document.createElement(t);if(a)for(var k in a){if(a[k]==null)continue;if(k==="class")e.className=a[k];else if(k==="text")e.textContent=a[k];else e.setAttribute(k,a[k])}(c||[]).forEach(function(x){e.appendChild(typeof x==="string"?document.createTextNode(x):x)});return e}
+function fmt(n){return Number(n).toLocaleString("fr-FR").replace(/[  ]/g," ")+" FCFA"}
+function api(u,o){return fetch(u,o).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||"Erreur");e.data=j;throw e}return j})})}
+function dayLabel(s){var d=new Date(s+"T12:00:00");return d.toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}
+function addDays(s,n){var d=new Date(s+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function normPhone(p){var d=String(p||"").replace(/\D/g,"");if(d.indexOf("00")===0)d=d.slice(2);if(d.length===8)d="223"+d;return /^\d{10,13}$/.test(d)?d:""}
+function waLink(phone,text){return "https://wa.me/"+(phone?phone:"")+"?text="+encodeURIComponent(text)}
+function copy(text,ok){function done(){ok.textContent="Lien copié."}try{navigator.clipboard.writeText(text).then(done,fb)}catch(e){fb()}function fb(){var t=el("textarea",{});t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();try{document.execCommand("copy");done()}catch(e){ok.textContent="Copiez : "+text}t.remove()}}
+
+/* ----- partage du site ----- */
+var shareMsg="Réservez votre billet de bus {{NAME}} en ligne : "+BASE;
+$("sh-wa").href=waLink("",shareMsg);$("sh-copy").onclick=function(){copy(BASE,$("sh-ok"))};
+$("share-top").onclick=function(){if(navigator.share){navigator.share({title:"{{SHORT}} Voyageurs",text:"Réservez votre billet de bus",url:BASE}).catch(function(){})}else{$("sh-copy").scrollIntoView({behavior:"smooth"})}};
+
+/* ----- recherche et réservation ----- */
+function render(){var box=$("app");box.textContent="";var o=st.offer;
+  if(!o){box.textContent=st.msg||"Chargement…";return}
+  if(!o.ready){box.appendChild(el("h2",{text:"Bientôt disponible"}));box.appendChild(el("p",{text:"Les départs ne sont pas encore programmés. Revenez très bientôt ou rendez-vous au guichet."}));return}
+  var froms=[],tos=[];o.routes.forEach(function(r){if(froms.indexOf(r.from)<0)froms.push(r.from)});
+  if(!st.from)st.from=froms[0];o.routes.forEach(function(r){if(r.from===st.from&&tos.indexOf(r.to)<0)tos.push(r.to)});if(tos.indexOf(st.to)<0)st.to=tos[0]||"";if(!st.date)st.date=o.today;
+  box.appendChild(el("h2",{text:"1. Votre trajet"}));
+  var sf=el("select",{id:"s-from","aria-label":"Départ"},froms.map(function(c){var op=el("option",{text:c});op.value=c;if(c===st.from)op.selected=true;return op}));
+  var stt=el("select",{id:"s-to","aria-label":"Arrivée"},tos.map(function(c){var op=el("option",{text:c});op.value=c;if(c===st.to)op.selected=true;return op}));
+  box.appendChild(el("div",{class:"row"},[el("label",{text:"Départ"},[sf]),el("label",{text:"Arrivée"},[stt])]));
+  sf.onchange=function(){st.from=sf.value;st.to="";st.time="";st.seat=0;st.trips=null;load()};stt.onchange=function(){st.to=stt.value;st.time="";st.seat=0;st.trips=null;load()};
+  var days=el("div",{class:"days",role:"group","aria-label":"Date"});for(var i=0;i<=o.maxDays;i++){(function(d){var b=el("button",{type:"button","aria-pressed":String(d===st.date),text:dayLabel(d)});b.onclick=function(){st.date=d;st.time="";st.seat=0;st.trips=null;load()};days.appendChild(b)})(addDays(o.today,i))}
+  box.appendChild(el("div",{style:"margin-top:12px"},[days]));
+  if(st.trips){
+    box.appendChild(el("h2",{text:"2. Votre départ",style:"margin-top:16px"}));
+    if(!st.trips.trips.length)box.appendChild(el("p",{text:"Aucun départ ce jour-là. Essayez une autre date."}));
+    st.trips.trips.forEach(function(t){var b=el("button",{type:"button",class:"trip","aria-pressed":String(t.time===st.time),disabled:t.left?null:"disabled"},[el("span",{},[el("b",{text:t.time}),el("div",{class:"foot",text:fmt(st.trips.price)})]),el("span",{class:"pill"+(t.left<6?" warn":""),text:t.left?t.left+" place"+(t.left>1?"s":""):"Complet"})]);if(!t.left)b.disabled=true;b.onclick=function(){st.time=t.time;st.seat=0;st.msg="";render()};box.appendChild(el("div",{style:"margin-top:8px"},[b]))});
+    var tr=st.trips.trips.filter(function(t){return t.time===st.time})[0];
+    if(tr){box.appendChild(el("h2",{text:"3. Votre siège",style:"margin-top:16px"}));
+      var g=el("div",{class:"seats",role:"group","aria-label":"Plan du véhicule"});
+      for(var r=0;r<Math.ceil(tr.cap/4);r++){for(var c=0;c<4;c++){var n=r*4+c+1;if(n>tr.cap)break;if(c===2)g.appendChild(el("span"));(function(n){var b=el("button",{type:"button",class:"seat","aria-pressed":String(st.seat===n),text:String(n)});if(tr.taken.indexOf(n)>=0)b.disabled=true;b.onclick=function(){st.seat=n;render()};g.appendChild(b)})(n)}}
+      box.appendChild(g);
+      box.appendChild(el("h2",{text:"4. Vos informations",style:"margin-top:16px"}));
+      var nm=el("input",{id:"p-name",autocomplete:"name",placeholder:"Prénom et nom"}),ph=el("input",{id:"p-ph",inputmode:"tel",autocomplete:"tel",placeholder:"70 00 00 00"});
+      try{nm.value=localStorage.getItem("smtl_name")||"";ph.value=localStorage.getItem("smtl_ph")||""}catch(e){}
+      box.appendChild(el("div",{class:"row"},[el("label",{text:"Nom complet"},[nm]),el("label",{text:"Téléphone (WhatsApp)"},[ph])]));
+      var go=el("button",{class:"btn primary",type:"button",style:"width:100%;margin-top:14px",text:st.seat?"Réserver le siège "+st.seat+" · "+fmt(st.trips.price):"Choisissez un siège"});go.disabled=!st.seat||st.busy;
+      go.onclick=function(){book(nm.value,ph.value)};box.appendChild(go);
+      box.appendChild(el("div",{class:"err",role:"status",text:st.msg||""}));
+      box.appendChild(el("div",{class:"note",text:"Le paiement se fait au guichet avant le départ, avec votre code de billet. Sans paiement, la place est libérée après 6 heures."}))}
+  }else box.appendChild(el("p",{text:"Recherche des départs…",style:"margin-top:12px"}))
+}
+function load(){render();if(!st.from||!st.to)return;var k=st.from+"|"+st.to+"|"+st.date;api(API+"/trips?from="+encodeURIComponent(st.from)+"&to="+encodeURIComponent(st.to)+"&date="+st.date).then(function(j){if(k!==st.from+"|"+st.to+"|"+st.date)return;st.trips=j;render()}).catch(function(e){st.trips={price:0,trips:[]};st.msg=e.message;render()})}
+function book(name,phone){st.msg="";if(String(name).trim().length<3){st.msg="Saisissez votre nom complet.";render();return}if(!normPhone(phone)){st.msg="Saisissez un numéro valide (8 chiffres).";render();return}
+  st.busy=true;try{localStorage.setItem("smtl_name",name);localStorage.setItem("smtl_ph",phone)}catch(e){}render();
+  api(API+"/book",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({from:st.from,to:st.to,date:st.date,time:st.time,seat:st.seat,name:name,phone:phone})}).then(function(j){st.busy=false;saveMine(j.ticket);location.hash="";history.replaceState(null,"",BASE+"?t="+j.ticket.ref);showTicket(j.ticket,true)}).catch(function(e){st.busy=false;st.msg=e.message;if(e.data&&e.data.taken){st.seat=0}load()})}
+
+/* ----- billet ----- */
+function saveMine(t){try{var a=JSON.parse(localStorage.getItem("smtl_mine_"+SLUG)||"[]").filter(function(x){return x.ref!==t.ref});a.unshift({ref:t.ref,to:t.to,from:t.from,date:t.date,time:t.time});localStorage.setItem("smtl_mine_"+SLUG,JSON.stringify(a.slice(0,10)))}catch(e){}}
+function showMine(){var m=$("mine");m.textContent="";try{var a=JSON.parse(localStorage.getItem("smtl_mine_"+SLUG)||"[]");if(a.length){m.appendChild(el("h2",{text:"Mes billets sur cet appareil",style:"margin-top:14px"}));a.forEach(function(x){var l=el("a",{class:"btn",href:BASE+"?t="+x.ref,style:"width:100%;margin-top:8px;justify-content:space-between"},[el("span",{text:x.from+" → "+x.to}),el("span",{text:dayLabel(x.date)+" "+x.time})]);m.appendChild(l)})}}catch(e){}}
+function showTicket(t,fresh){var box=$("ticketbox");box.classList.remove("hidden");box.textContent="";$("hero").classList.add("hidden");$("app").classList.add("hidden");
+  var url=BASE+"?t="+t.ref,msg="Mon billet {{NAME}} : "+t.from+" → "+t.to+", "+dayLabel(t.date)+" à "+t.time+", siège "+t.seat+". Code "+t.ref+". Voir le billet : "+url;
+  var status=t.status==="Annulé"?["Annulé","warn"]:t.expired?["Réservation expirée","warn"]:t.status==="Réservé"?["Réservé : à payer au guichet","warn"]:["Payé et valide",""];
+  var qr=el("div",{id:"qr","aria-label":"Code QR du billet"});
+  var dl=el("dl",{},[el("dt",{text:"Passager"}),el("dd",{text:t.name}),el("dt",{text:"Trajet"}),el("dd",{text:t.from+" → "+t.to}),el("dt",{text:"Départ"}),el("dd",{text:dayLabel(t.date)+" à "+t.time+(t.gare?" · "+t.gare:"")}),el("dt",{text:"Siège"}),el("dd",{text:String(t.seat)}),el("dt",{text:"Prix"}),el("dd",{text:fmt(t.px)}),el("dt",{text:"Téléphone"}),el("dd",{text:t.phone})]);
+  var wa1=el("a",{class:"btn wa",target:"_blank",rel:"noopener",text:"Recevoir mon billet sur WhatsApp"}),wa2=el("a",{class:"btn wa",target:"_blank",rel:"noopener",text:"Envoyer à un proche sur WhatsApp"}),cp=el("button",{class:"btn",type:"button",text:"Copier le lien du billet"}),ok=el("div",{class:"foot",role:"status"});
+  wa1.href=waLink(storedPhone(),msg);wa2.href=waLink("",msg);cp.onclick=function(){copy(url,ok)};
+  var nodes=[el("span",{class:"pill "+status[1],text:status[0]}),qr,el("div",{class:"code",text:t.ref}),dl];
+  if(t.status==="Réservé"&&!t.expired)nodes.push(el("div",{class:"note",text:"Présentez ce code au guichet pour payer "+fmt(t.px)+" avant le départ. Votre place est gardée 6 heures."}));
+  nodes.push(el("div",{class:"actions"},[wa1,wa2,cp,ok]));
+  if(t.status==="Réservé"&&!t.expired){var cb=el("button",{class:"btn",type:"button",text:"Annuler cette réservation"});cb.onclick=function(){cancelFlow(t,box)};nodes.push(cb)}
+  nodes.push(el("a",{class:"btn",href:BASE,text:"Réserver un autre billet"}));
+  box.appendChild(el("div",{class:"ticket"},nodes));
+  try{if(window.qrcode){var q=qrcode(0,"M");q.addData(t.ref);q.make();qr.innerHTML=q.createSvgTag({cellSize:6,margin:0,scalable:true})}}catch(e){}
+  if(!qr.firstChild)qr.textContent=t.ref;
+  window.scrollTo(0,0)}
+function storedPhone(){try{return normPhone(localStorage.getItem("smtl_ph")||"")}catch(e){return ""}}
+function cancelFlow(t,box){var old=box.querySelector(".cancel");if(old)old.remove();var f=el("form",{class:"card cancel",style:"margin-top:12px;display:grid;gap:10px"},[el("h2",{text:"Annuler : confirmez votre numéro"}),el("input",{id:"c-ph",inputmode:"tel",placeholder:"Votre numéro de téléphone"}),el("button",{class:"btn primary",text:"Confirmer l'annulation"}),el("div",{class:"err",role:"status"})]);
+  f.onsubmit=function(e){e.preventDefault();api(API+"/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ref:t.ref,phone:$("c-ph").value})}).then(function(){return api(API+"/ticket/"+t.ref)}).then(function(j){showTicket(j.ticket)}).catch(function(x){f.querySelector(".err").textContent=x.message})};box.appendChild(f)}
+$("find").onsubmit=function(e){e.preventDefault();$("f-err").textContent="";var ref=$("f-ref").value.trim().toUpperCase();api(API+"/ticket/"+encodeURIComponent(ref)).then(function(j){try{localStorage.setItem("smtl_ph",$("f-ph").value||localStorage.getItem("smtl_ph")||"")}catch(x){}saveMine(j.ticket);history.replaceState(null,"",BASE+"?t="+ref);showTicket(j.ticket)}).catch(function(x){$("f-err").textContent=x.message})};
+
+/* ----- installation ----- */
+var dp;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dp=e;$("install").classList.remove("hidden")});$("install").onclick=function(){if(dp){dp.prompt();$("install").classList.add("hidden")}};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(function(){});
+
+/* ----- démarrage ----- */
+showMine();
+var t0=new URLSearchParams(location.search).get("t");
+if(t0)api(API+"/ticket/"+encodeURIComponent(t0)).then(function(j){showTicket(j.ticket)}).catch(function(){history.replaceState(null,"",BASE)});
+api(API+"/offer").then(function(o){st.offer=o;render();if(o.ready)load()}).catch(function(e){st.msg="Le service est momentanément indisponible. Réessayez dans un instant.";render()});
+})();
+</script></body></html>

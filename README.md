@@ -31,6 +31,20 @@ MAINTENANCE_CODE=MNT-CHOISIS-UN-CODE SESSION_SECRET=une-longue-phrase node serve
 ```
 Puis http://localhost:3000. Sans `MAINTENANCE_CODE`, un code est généré et affiché une fois dans le terminal. Définir toujours `SESSION_SECRET` (même valeur à chaque démarrage).
 
+## Site public des voyageurs (sans compte)
+Chaque entreprise a sa page publique : `https://votre-adresse/v/<adresse-de-l-entreprise>` (par exemple `/v/smtl`). Le voyageur choisit son trajet, sa date, son départ et son siège, saisit son nom et son téléphone, et reçoit un billet avec code QR. Il peut l'envoyer sur WhatsApp (à lui-même ou à un proche), copier le lien, ou le retrouver avec son code. Le paiement se fait **au guichet** avant le départ : l'agent ouvre « Réservations en ligne », cherche le code et appuie sur « Encaisser » ; le billet devient valide. Une réservation non payée est libérée après 6 heures. Les prix et les départs viennent de ce que la direction a saisi (lignes et tarifs, départs programmés).
+Le paiement mobile (Orange Money, Moov, Wave) n'est pas encore branché : le paquet de paiement livré séparément s'y raccorde plus tard.
+Sécurité : numéros masqués sur la page du billet, 8 réservations par heure et par appareil, 3 réservations en attente par numéro.
+
+### Application installable pour les voyageurs
+Sur la page publique, le bouton « Installer l'application » ajoute « SMTL Voyageurs » à l'écran d'accueil (sans Play Store). Pour une fiche sur le Play Store, il faut ensuite emballer ce site (compte développeur Google, environ 25 dollars une seule fois).
+
+### Apparaître sur Google
+1. Le site fournit déjà : titre et description adaptés, `sitemap.xml`, `robots.txt`, aperçu pour WhatsApp et les réseaux.
+2. Sur https://search.google.com/search-console , ajouter la propriété « Préfixe d'URL » avec l'adresse du site. Choisir la vérification par **balise HTML**, copier seulement le contenu de `content="..."`, et le placer dans la variable `GOOGLE_VERIFICATION` sur Render (Environment). Revenir à Search Console et appuyer sur Vérifier.
+3. Dans « Sitemaps », envoyer `sitemap.xml`. Demander l'indexation de la page `/v/smtl`.
+4. Google met de quelques jours à quelques semaines pour afficher la page ; personne ne peut garantir une position. Un nom de domaine à soi (par exemple smtl-voyageurs.com) aide beaucoup.
+
 ## Droits par métier (appliqués par le serveur)
 Le serveur n'accepte une modification que si le métier y a droit (tableau dans `rights.js`). Toute tentative refusée est inscrite au journal. Si deux personnes modifient la même famille en même temps (deux guichets), les actions sont fusionnées sans perte.
 

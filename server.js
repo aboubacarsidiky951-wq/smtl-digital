@@ -39,6 +39,8 @@ async function openDb() {
     db = { kind: "sqlite", q: async (sql, p = []) => { const s = d.prepare(sql); return /^\s*select/i.test(sql) ? s.all(...p) : (s.run(...p), []); } };
   }
   await db.q("create table if not exists companies (id text primary key, name text not null, active integer not null default 1, created_at text)");
+  try { await db.q("alter table companies add column slug text"); } catch (e) { /* colonne déjà présente */ }
+  try { await db.q("create unique index if not exists companies_slug on companies (slug)"); } catch (e) {}
   await db.q("create table if not exists settings (k text primary key, v text)");
   await db.q("create table if not exists accounts (id text primary key, company text, name text not null, role text not null, lookup text unique not null, active integer not null default 1, created_by text, created_at text)");
   await db.q("create table if not exists parts (company text not null, k text not null, version integer not null, body text not null, updated_at text, updated_by text, primary key (company, k))");
@@ -64,6 +66,123 @@ async function seedMaintenance() {
   console.log("\n==============================================\n Code de maintenance (propriétaire de la plateforme)\n " + code + "\n Notez-le : il ne sera plus affiché.\n==============================================\n");
 }
 function newDirectionAccount(company, name, by) { const code = newCode("direction"); const id = uid(); return { id, code, run: () => db.q("insert into accounts (id,company,name,role,lookup,active,created_by,created_at) values (?,?,?,?,?,1,?,?)", [id, company, name, "direction", lookup(code), by, now()]) }; }
+
+
+/* ---------- Site public des voyageurs ---------- */
+const SMALL = ["de", "du", "des", "la", "le", "les", "et", "d", "l", "en", "au", "aux"];
+function slugify(name) {
+  const base = String(name).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").trim();
+  const words = base.split(/\s+/).filter(Boolean), big = words.filter((w) => !SMALL.includes(w));
+  let slug = big.length >= 3 ? big.map((w) => w[0]).join("") : words.join("-");
+  return slug.slice(0, 30).replace(/^-+|-+$/g, "") || "entreprise";
+}
+async function uniqueSlug(want, exceptId) {
+  let s = want, i = 1;
+  while ((await db.q("select id from companies where slug=?", [s])).filter((r) => r.id !== exceptId).length) s = want + "-" + (++i);
+  return s;
+}
+async function backfillSlugs() { for (const c of await db.q("select id,name from companies where slug is null")) await db.q("update companies set slug=? where id=?", [await uniqueSlug(slugify(c.name), c.id), c.id]); }
+async function getPart(company, k) { const r = (await db.q("select version,body from parts where company=? and k=?", [company, k]))[0]; if (!r) return { v: 0, val: null }; try { return { v: Number(r.version), val: JSON.parse(r.body) }; } catch (e) { return { v: Number(r.version), val: null }; } }
+async function putPart(company, k, v, val, who) {
+  const body = JSON.stringify(val);
+  if (v === 0) { try { await db.q("insert into parts (company,k,version,body,updated_at,updated_by) values (?,?,?,?,?,?)", [company, k, 1, body, now(), who]); return true; } catch (e) { return false; } }
+  const before = (await db.q("select version from parts where company=? and k=?", [company, k]))[0];
+  if (!before || Number(before.version) !== v) return false;
+  await db.q("update parts set version=?,body=?,updated_at=?,updated_by=? where company=? and k=?", [v + 1, body, now(), who, company, k]);
+  const after = (await db.q("select version from parts where company=? and k=?", [company, k]))[0];
+  return !!after && Number(after.version) === v + 1;
+}
+const HOLD_MS = 6 * 3600e3, LEAD_MIN = 30, MAX_DAYS = 14;
+const pad = (n) => String(n).padStart(2, "0");
+const todayStr = () => { const d = new Date(); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); };
+const normC = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const normPhone = (p) => { let d = String(p || "").replace(/[^0-9]/g, ""); if (d.startsWith("00")) d = d.slice(2); if (d.length === 8) d = "223" + d; return /^[0-9]{10,13}$/.test(d) ? d : null; };
+const isLive = (t) => t.status !== "Annulé" && !(t.status === "Réservé" && Date.now() - Number(t.created || 0) > HOLD_MS);
+async function companyBySlug(slug) { const c = (await db.q("select id,name,slug,active from companies where slug=?", [String(slug).toLowerCase()]))[0]; return c && Number(c.active) === 1 ? c : null; }
+async function offer(c) {
+  const [routes, deps, vehicles, tickets, cfg] = await Promise.all(["routes", "deps", "vehicles", "tickets", "cfg"].map((k) => getPart(c.id, k)));
+  return { routes: Array.isArray(routes.val) ? routes.val : [], deps: Array.isArray(deps.val) ? deps.val : [], vehicles: Array.isArray(vehicles.val) ? vehicles.val : [], tickets: tickets, cfg: cfg.val || {} };
+}
+function tripsFor(o, from, to, date) {
+  const r = o.routes.find((x) => normC(x.from) === normC(from) && normC(x.to) === normC(to) && x.price > 0);
+  if (!r) return null;
+  const times = [...new Set(o.deps.filter((d) => normC(d.from) === normC(from) && normC(d.to) === normC(to)).map((d) => d.time))].sort();
+  const t0 = new Date(), nowMin = t0.getUTCHours() * 60 + t0.getUTCMinutes();
+  return { price: r.price, trips: times.filter((tm) => date !== todayStr() || Number(tm.slice(0, 2)) * 60 + Number(tm.slice(3, 5)) >= nowMin + LEAD_MIN).map((tm) => {
+    const d = o.deps.find((x) => normC(x.from) === normC(from) && normC(x.to) === normC(to) && x.time === tm), v = d && o.vehicles.find((x) => x.id === d.veh), cap = v && v.seats > 0 ? v.seats : (o.cfg.defSeats || 50);
+    const taken = (Array.isArray(o.tickets.val) ? o.tickets.val : []).filter((t) => normC(t.from) === normC(from) && normC(t.to) === normC(to) && t.date === date && t.time === tm && isLive(t)).map((t) => t.seat);
+    return { time: tm, cap, taken, left: Math.max(0, cap - new Set(taken).size) };
+  }) };
+}
+const pubTries = new Map();
+function pubLimited(key, max, win) { const t = Date.now(), a = (pubTries.get(key) || []).filter((x) => t - x < win); a.push(t); pubTries.set(key, a); return a.length > max; }
+const maskPhone = (p) => p ? "+" + String(p).slice(0, 3) + " •• •• " + String(p).slice(-2) : "";
+const publicTicket = (t) => ({ ref: t.ref, name: t.name, from: t.from, gare: t.gare || "", to: t.to, date: t.date, time: t.time, seat: t.seat, px: t.px, status: t.status, phone: maskPhone(t.phone), expired: t.status === "Réservé" && Date.now() - Number(t.created || 0) > HOLD_MS });
+const REFA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newRef = (slug) => slug.replace(/[^a-z0-9]/g, "").slice(0, 4).toUpperCase().padEnd(4, "X") + "-" + Array.from(crypto.randomBytes(8), (x) => REFA[x % REFA.length]).join("");
+
+async function publicApi(req, res, url, ip) {
+  const m = url.pathname.match(/^\/api\/public\/([a-z0-9-]+)\/(offer|trips|book|ticket|cancel)(?:\/([A-Za-z0-9-]+))?$/);
+  if (!m) return send(res, 404, { error: "Introuvable." });
+  const c = await companyBySlug(m[1]); if (!c) return send(res, 404, { error: "Entreprise introuvable." });
+  if (pubLimited("g" + ip, 240, 600e3)) return send(res, 429, { error: "Trop de demandes. Réessayez dans quelques minutes." });
+  const o = await offer(c);
+  if (m[2] === "offer") {
+    const cities = {}; o.routes.filter((r) => r.price > 0).forEach((r) => { cities[r.from] = cities[r.from] || new Set(); cities[r.from].add(r.to); });
+    return send(res, 200, { name: c.name, today: todayStr(), maxDays: MAX_DAYS, routes: o.routes.filter((r) => r.price > 0).map((r) => ({ from: r.from, to: r.to, price: r.price, km: r.km || null })), ready: o.routes.length > 0 && o.deps.length > 0 });
+  }
+  if (m[2] === "trips" && req.method === "GET") {
+    const from = url.searchParams.get("from") || "", to = url.searchParams.get("to") || "", date = url.searchParams.get("date") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayStr()) return send(res, 400, { error: "Date invalide." });
+    const r = tripsFor(o, from, to, date); if (!r) return send(res, 404, { error: "Ce trajet n'existe pas." });
+    return send(res, 200, r);
+  }
+  if (m[2] === "ticket" && req.method === "GET") {
+    if (pubLimited("t" + ip, 60, 600e3)) return send(res, 429, { error: "Trop de demandes." });
+    const t = (Array.isArray(o.tickets.val) ? o.tickets.val : []).find((x) => x.ref === String(m[3] || "").toUpperCase());
+    return t ? send(res, 200, { ticket: publicTicket(t), company: c.name }) : send(res, 404, { error: "Billet introuvable." });
+  }
+  if (m[2] === "cancel" && req.method === "POST") {
+    const b = await body(req, 1e4), ph = normPhone(b.phone), ref = String(b.ref || "").toUpperCase();
+    for (let i = 0; i < 4; i++) {
+      const cur = await getPart(c.id, "tickets"), arr = Array.isArray(cur.val) ? cur.val : [], t = arr.find((x) => x.ref === ref);
+      if (!t || !ph || normPhone(t.phone) !== ph) return send(res, 404, { error: "Billet introuvable. Vérifiez le numéro." });
+      if (t.status !== "Réservé") return send(res, 409, { error: "Seule une réservation non payée peut être annulée ici. Présentez-vous au guichet." });
+      t.status = "Annulé";
+      if (await putPart(c.id, "tickets", cur.v, arr, "Voyageur (site)")) return send(res, 200, { ok: true });
+    }
+    return send(res, 409, { error: "Réessayez." });
+  }
+  if (m[2] === "book" && req.method === "POST") {
+    if (pubLimited("b" + ip, 8, 3600e3)) return send(res, 429, { error: "Trop de réservations depuis cet appareil. Réessayez plus tard." });
+    const b = await body(req, 1e4), name = String(b.name || "").trim().replace(/\s+/g, " "), ph = normPhone(b.phone), seat = Math.floor(Number(b.seat)), date = String(b.date || ""), time = String(b.time || "");
+    if (name.length < 3 || name.length > 60) return send(res, 400, { error: "Saisissez votre nom complet." });
+    if (!ph) return send(res, 400, { error: "Saisissez un numéro valide (8 chiffres, ou avec 223)." });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayStr() || date > new Date(Date.now() + MAX_DAYS * 864e5).toISOString().slice(0, 10)) return send(res, 400, { error: "Date non disponible." });
+    for (let i = 0; i < 5; i++) {
+      const O = i ? await offer(c) : o, r = tripsFor(O, b.from, b.to, date); if (!r) return send(res, 404, { error: "Ce trajet n'existe pas." });
+      const trip = r.trips.find((x) => x.time === time); if (!trip) return send(res, 409, { error: "Ce départ n'est plus disponible." });
+      if (!(seat >= 1 && seat <= trip.cap) || trip.taken.includes(seat)) return send(res, 409, { error: "Ce siège vient d'être pris. Choisissez-en un autre.", taken: trip.taken });
+      const cur = await getPart(c.id, "tickets"), arr = Array.isArray(cur.val) ? cur.val : [];
+      if (arr.filter((t) => normPhone(t.phone) === ph && t.status === "Réservé" && isLive(t)).length >= 3) return send(res, 429, { error: "Vous avez déjà 3 réservations en attente de paiement." });
+      const route = O.routes.find((x) => normC(x.from) === normC(b.from) && normC(x.to) === normC(b.to)), dep = O.deps.find((d) => normC(d.from) === normC(b.from) && normC(d.to) === normC(b.to) && d.time === time);
+      const t = { ref: newRef(c.slug), name, phone: ph, from: route.from, gare: dep && dep.gare || "", to: route.to, date, time, seat, op: "À payer au guichet", px: route.price, status: "Réservé", prog: 0, bags: [], ch: "En ligne", created: Date.now() };
+      arr.push(t);
+      if (await putPart(c.id, "tickets", cur.v, arr, "Voyageur (site)")) { await log(c.id, "Site voyageurs", "Réservation " + t.ref); return send(res, 200, { ticket: publicTicket(t), company: c.name }); }
+    }
+    return send(res, 409, { error: "Le service est occupé, réessayez." });
+  }
+  send(res, 404, { error: "Introuvable." });
+}
+
+const TPL = () => fs.readFileSync(path.join(PUB, "voyageurs.html"), "utf8");
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const origin = (req) => process.env.PUBLIC_URL || ((req.headers["x-forwarded-proto"] || "http").split(",")[0] + "://" + req.headers.host);
+function publicManifest(c, req) {
+  const base = "/v/" + c.slug;
+  return { name: c.name + " Voyageurs", short_name: (c.slug.length <= 6 ? c.slug.toUpperCase() : c.name.split(" ")[0]) + " Voyageurs", description: "Réservez votre billet de bus " + c.name + " et suivez votre voyage.", start_url: base, scope: base, id: base, display: "standalone", orientation: "portrait", background_color: "#0B2A22", theme_color: "#0B2A22", lang: "fr",
+    icons: [{ src: "/icons/voyageurs-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/icons/voyageurs-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/icons/voyageurs-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
+}
 
 /* ---------- Session (cookie signé) ---------- */
 const sign = (v) => crypto.createHmac("sha256", SECRET).update(v).digest("base64url");
@@ -113,17 +232,18 @@ async function api(req, res, url) {
   if (u.role === "maintenance") {
     if (url.pathname === "/api/me") return send(res, 200, { id: "MAINT", name: u.name, role: "maintenance", label: "Maintenance", home: "maintenance" });
     if (url.pathname === "/api/maint/companies" && req.method === "GET") {
-      const cs = await db.q("select id,name,active,created_at from companies order by created_at");
+      const cs = await db.q("select id,name,slug,active,created_at from companies order by created_at");
       for (const c of cs) { c.active = Number(c.active) === 1; c.accounts = Number((await db.q("select count(*) as n from accounts where company=?", [c.id]))[0].n); c.keys = Number((await db.q("select count(*) as n from parts where company=?", [c.id]))[0].n); }
       return send(res, 200, { companies: cs });
     }
     if (url.pathname === "/api/maint/companies" && req.method === "POST") {
       const b = await body(req, 1e4), name = String(b.name || "").trim();
       if (name.length < 2 || name.length > 80) return send(res, 400, { error: "Nom de l'entreprise invalide." });
-      const id = uid(); await db.q("insert into companies (id,name,active,created_at) values (?,?,1,?)", [id, name, now()]);
+      const id = uid(), want = slugify(String(b.slug || "").trim() || name); if (!/^[a-z0-9-]{2,30}$/.test(want) || ["api", "v", "icons", "manifest", "health", "app", "maintenance"].includes(want)) return send(res, 400, { error: "Adresse publique invalide (lettres minuscules, chiffres et tirets)." });
+      const slug = await uniqueSlug(want, id); await db.q("insert into companies (id,name,active,created_at,slug) values (?,?,1,?,?)", [id, name, now(), slug]);
       const d = newDirectionAccount(id, "Direction générale", "Maintenance"); await d.run();
       await log(id, "Maintenance", "Entreprise créée : " + name);
-      return send(res, 200, { id, name, code: d.code });
+      return send(res, 200, { id, name, slug, code: d.code });
     }
     const m = url.pathname.match(/^\/api\/maint\/companies\/([0-9a-f]+)\/(toggle|reset)$/);
     if (m && req.method === "POST") {
@@ -192,6 +312,17 @@ async function api(req, res, url) {
 async function serve(req, res) {
   const url = new URL(req.url, "http://x");
   try {
+    if (url.pathname.startsWith("/api/public/")) { const ip0 = req.headers["x-forwarded-for"] ? req.headers["x-forwarded-for"].split(",")[0].trim() : req.socket.remoteAddress; return await publicApi(req, res, url, ip0); }
+    let pm;
+    if ((pm = url.pathname.match(/^\/v\/([a-z0-9-]+)\/?$/))) {
+      const c = await companyBySlug(pm[1]); if (!c) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("Page introuvable"); }
+      const o = origin(req), canon = o + "/v/" + c.slug, ref = (url.searchParams.get("t") || "").toUpperCase();
+      const html = TPL().replace(/\{\{NAME\}\}/g, esc(c.name)).replace(/\{\{SHORT\}\}/g, esc(c.slug.length <= 6 ? c.slug.toUpperCase() : c.name)).replace(/\{\{SLUG\}\}/g, c.slug).replace(/\{\{URL\}\}/g, canon).replace(/\{\{ORIGIN\}\}/g, o).replace(/\{\{GSC\}\}/g, esc(process.env.GOOGLE_VERIFICATION || "")).replace(/\{\{NOINDEX\}\}/g, ref ? '<meta name="robots" content="noindex">' : "");
+      res.writeHead(200, Object.assign({ "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" }, SECHDR)); return res.end(html);
+    }
+    if ((pm = url.pathname.match(/^\/manifest\/v\/([a-z0-9-]+)\.webmanifest$/))) { const c = await companyBySlug(pm[1]); if (!c) return send(res, 404, { error: "Introuvable." }); return send(res, 200, publicManifest(c, req), { "Content-Type": "application/manifest+json", "Cache-Control": "public, max-age=3600" }); }
+    if (url.pathname === "/robots.txt") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("User-agent: *\nAllow: /v/\nDisallow: /api/\nDisallow: /app.html\nDisallow: /maintenance.html\nSitemap: " + origin(req) + "/sitemap.xml\n"); }
+    if (url.pathname === "/sitemap.xml") { const cs = await db.q("select slug from companies where active=1 and slug is not null"); res.writeHead(200, { "Content-Type": "application/xml; charset=utf-8" }); return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + cs.map((c) => "<url><loc>" + origin(req) + "/v/" + c.slug + "</loc><changefreq>daily</changefreq></url>").join("") + "</urlset>"); }
     if (url.pathname === "/health") { await db.q("select 1 as ok"); return send(res, 200, { ok: true }); } // réveil automatique et surveillance
     if (url.pathname.startsWith("/api/")) return await api(req, res, url);
     const m = url.pathname.match(/^\/manifest\/([a-z]+)\.webmanifest$/);
@@ -206,4 +337,4 @@ async function serve(req, res) {
   } catch (e) { console.error(e); if (!res.headersSent) send(res, 500, { error: "Erreur du serveur." }); }
 }
 
-(async () => { await openDb(); await seedMaintenance(); http.createServer(serve).listen(PORT, () => console.log("SMTL Digital en ligne sur le port " + PORT + " (base : " + db.kind + ")")); })().catch((e) => { console.error(e); process.exit(1); });
+(async () => { await openDb(); await backfillSlugs(); await seedMaintenance(); http.createServer(serve).listen(PORT, () => console.log("SMTL Digital en ligne sur le port " + PORT + " (base : " + db.kind + ")")); })().catch((e) => { console.error(e); process.exit(1); });

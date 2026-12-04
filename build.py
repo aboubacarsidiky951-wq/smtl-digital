@@ -80,7 +80,7 @@ open(os.path.join(out,"app.html"),"w",encoding="utf-8").write(s)
 # 5. Icônes
 ic=dict(re.findall(r"^ (\w+):'(<path.*?|<rect.*?|<circle.*?)',?\s*$",open(src,encoding="utf-8").read().split("var ICONS={")[1].split("\n};")[0],re.M))
 ap=dict(re.findall(r'(\w+):"(\w+)"',re.search(r"var APPICON=\{(.*?)\}",s).group(1)))
-roles={"direction":"direction","compta":"compta","magasin":"magasin","garage":"garage","guichet":"guichet","bagagiste":"guichet","controleur":"controleur","chauffeur":"chauffeur","logistique":"logistique","rh":"rh","secretariat":"secretariat","pompiste":"pompiste","securite":"securite"}
+roles={"voyageurs":"voyageurs","direction":"direction","compta":"compta","magasin":"magasin","garage":"garage","guichet":"guichet","bagagiste":"guichet","controleur":"controleur","chauffeur":"chauffeur","logistique":"logistique","rh":"rh","secretariat":"secretariat","pompiste":"pompiste","securite":"securite"}
 os.makedirs(os.path.join(out,"icons"),exist_ok=True)
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
@@ -90,5 +90,7 @@ with sync_playwright() as p:
         svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512"><rect width="24" height="24" fill="#0B2A22"/><rect x="0" y="21.4" width="24" height="2.6" fill="#C9A24A"/><g transform="translate(4.8 3.6) scale(.6)" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{g}</g></svg>'
         for sz in (192,512):
             pg=b.new_page(viewport={"width":sz,"height":sz});pg.set_content(f'<body style="margin:0">{svg.replace("width=\"512\" height=\"512\"",f"width=\"{sz}\" height=\"{sz}\"")}</body>');pg.screenshot(path=os.path.join(out,"icons",f"{role}-{sz}.png"));pg.close()
+    og=f'<body style="margin:0;width:1200px;height:630px;background:linear-gradient(160deg,#0B2A22,#12382E);color:#fff;font-family:Inter,system-ui,sans-serif;display:flex;align-items:center;gap:50px;padding:0 90px;box-sizing:border-box;border-bottom:14px solid #C9A24A"><div style="width:230px;height:230px;background:#0B2A22;border:6px solid #C9A24A;border-radius:44px;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="150" height="150" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">{ic.get("bus","")}</svg></div><div><div style="font-size:76px;font-weight:800;letter-spacing:2px">SMTL VOYAGEURS</div><div style="font-size:38px;color:#C9D8CF;margin-top:14px">Réservez votre billet de bus en ligne</div><div style="font-size:30px;color:#C9A24A;margin-top:22px">Bamako · Ségou · Sikasso · Mopti</div></div></body>'
+    pg=b.new_page(viewport={"width":1200,"height":630});pg.set_content(og);pg.screenshot(path=os.path.join(out,"icons","voyageurs-og.png"));pg.close()
     b.close()
 print("build ok")
