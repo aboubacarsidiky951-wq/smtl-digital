@@ -1,6 +1,6 @@
-# Garde le serveur gratuit éveillé : visite automatique toutes les 5 minutes
-# de l'état du serveur, du site voyageurs et du plan du site.
-name: Garder le site éveillé
+# Garde les serveurs gratuits éveillés : une visite automatique toutes les 5 minutes
+# (SMTL Digital + site voyageurs + Motosûr + Fret Mali).
+name: Garder les sites éveillés
 on:
   schedule:
     - cron: "*/5 * * * *"
@@ -11,8 +11,12 @@ jobs:
     steps:
       - name: Visiter les pages
         run: |
-          B="https://smtl-digital.onrender.com"
-          for p in /health /v/smtl /sitemap.xml; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 --retry 3 "$B$p" || echo 000)
-            echo "$p -> $code"
+          for u in \
+            https://smtl-digital.onrender.com/health \
+            https://smtl-digital.onrender.com/v/smtl \
+            https://smtl-digital.onrender.com/sitemap.xml \
+            https://motosur-mali-595j.onrender.com/api/health \
+            https://fret-mali.onrender.com/ ; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 --retry 2 "$u" || echo 000)
+            echo "$u -> $code"
           done
