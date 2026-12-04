@@ -9,4 +9,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Visiter le site
-        run: curl -fsS --max-time 60 --retry 3 "https://SITE_URL/health" || true
+        run: curl -fsS --max-time 60 --retry 3 "https://smtl-digital.onrender.com/health" || true
