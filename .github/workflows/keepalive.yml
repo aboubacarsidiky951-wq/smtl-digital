@@ -1,4 +1,5 @@
-# Garde le serveur gratuit éveillé : une visite automatique toutes les 5 minutes.
+# Garde le serveur gratuit éveillé : visite automatique toutes les 5 minutes
+# de l'état du serveur, du site voyageurs et du plan du site.
 name: Garder le site éveillé
 on:
   schedule:
@@ -8,5 +9,10 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Visiter le site
-        run: curl -fsS --max-time 60 --retry 3 "https://smtl-digital.onrender.com/health" || true
+      - name: Visiter les pages
+        run: |
+          B="https://smtl-digital.onrender.com"
+          for p in /health /v/smtl /sitemap.xml; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 60 --retry 3 "$B$p" || echo 000)
+            echo "$p -> $code"
+          done
