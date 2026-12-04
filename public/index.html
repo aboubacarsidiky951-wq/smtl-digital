@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SMTL Digital</title><meta name="theme-color" content="#0B2A22">
+<link rel="manifest" href="/manifest/direction.webmanifest" id="mf"><link rel="icon" href="/icons/direction-192.png">
+<style>
+:root{--navy:#0B2A22;--gold:#C9A24A;--ink:#14201B;--muted:#56665E;--line:#D7E0DA;--bg:#EEF2EF}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(160deg,#0B2A22,#12382E);font:15px/1.5 Inter,system-ui,sans-serif;color:var(--ink);padding:20px}
+.card{background:#fff;border-radius:18px;padding:28px;width:min(420px,100%);box-shadow:0 30px 60px -30px rgba(0,0,0,.6);border-top:5px solid var(--gold)}
+h1{margin:0 0 4px;font-size:1.5rem;letter-spacing:.03em}p{margin:0 0 16px;color:var(--muted)}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:5px}
+input{width:100%;font:inherit;padding:13px;border:1px solid var(--line);border-radius:10px;letter-spacing:.08em;text-transform:uppercase}
+button{width:100%;margin-top:14px;font:inherit;font-weight:600;padding:13px;border:0;border-radius:10px;background:#0E6B4B;color:#fff;cursor:pointer}
+.err{color:#B42318;min-height:1.4em;margin-top:10px;font-weight:600}.foot{font-size:.8rem;margin-top:14px}
+</style></head><body>
+<form class="card" id="f"><h1>SMTL DIGITAL</h1><p>Société Malienne de Transport et Logistique. Accès réservé au personnel.</p>
+<label for="c">Code d'accès</label><input id="c" autocomplete="off" autocapitalize="characters" placeholder="Remis par la direction" required>
+<button>Se connecter</button><div class="err" id="e" role="status"></div>
+<p class="foot">Les comptes sont créés uniquement par la direction. Après connexion, utilisez « Installer l'application » dans le menu de votre navigateur pour l'ajouter à votre écran d'accueil.</p></form>
+<script>
+fetch("/api/me").then(r=>r.ok?r.json():null).then(m=>{if(m)location.replace(m.role==="maintenance"?"/maintenance.html":"/app.html#"+m.home)});
+document.getElementById("f").onsubmit=async e=>{e.preventDefault();const r=await fetch("/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:document.getElementById("c").value})});const j=await r.json();
+if(r.ok)location.replace(j.role==="maintenance"?"/maintenance.html":"/app.html#"+j.home);else document.getElementById("e").textContent=j.error||"Erreur."};
+if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js");
+</script></body></html>

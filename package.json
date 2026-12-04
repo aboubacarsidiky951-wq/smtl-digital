@@ -1,0 +1,9 @@
+{
+  "name": "smtl-digital-en-ligne",
+  "version": "1.0.0",
+  "description": "SMTL Digital : serveur, base de données, connexion par comptes et applications installables (PWA)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.13" },
+  "dependencies": { "pg": "^8.11.3" }
+}

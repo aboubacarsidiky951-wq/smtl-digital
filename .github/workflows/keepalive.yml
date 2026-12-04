@@ -1,0 +1,12 @@
+# Garde le serveur gratuit éveillé : une visite automatique toutes les 5 minutes.
+name: Garder le site éveillé
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Visiter le site
+        run: curl -fsS --max-time 60 --retry 3 "https://SITE_URL/health" || true
