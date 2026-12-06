@@ -180,7 +180,7 @@ const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const origin = (req) => process.env.PUBLIC_URL || ((req.headers["x-forwarded-proto"] || "http").split(",")[0] + "://" + req.headers.host);
 function publicManifest(c, req) {
   const base = "/v/" + c.slug;
-  return { name: c.name + " Voyageurs", short_name: (c.slug.length <= 6 ? c.slug.toUpperCase() : c.name.split(" ")[0]) + " Voyageurs", description: "Réservez votre billet de bus " + c.name + " et suivez votre voyage.", start_url: base, scope: base, id: base, display: "standalone", orientation: "portrait", background_color: "#0B2A22", theme_color: "#0B2A22", lang: "fr",
+  return { name: c.name + " Voyageurs", short_name: (c.slug.length <= 6 ? c.slug.toUpperCase() : c.name.split(" ")[0]) + " Voyageurs", description: "Réservez votre billet de bus " + c.name + " et suivez votre voyage.", start_url: base, scope: base, id: base, display: "standalone", orientation: "portrait", background_color: "#0C2244", theme_color: "#0C2244", lang: "fr",
     icons: [{ src: "/icons/voyageurs-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/icons/voyageurs-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/icons/voyageurs-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 }
 
@@ -209,7 +209,7 @@ const SECHDR = { "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-o
 
 function manifest(role) {
   const r = ROLES[role];
-  return { name: "SMTL " + r.label, short_name: "SMTL " + r.label.split(" ")[0], description: "Application SMTL Digital : " + r.label, start_url: "/app.html", scope: "/", display: "standalone", orientation: "portrait", background_color: "#0B2A22", theme_color: "#0B2A22", lang: "fr",
+  return { name: "SMTL " + r.label, short_name: "SMTL " + r.label.split(" ")[0], description: "Application SMTL Digital : " + r.label, start_url: "/app.html", scope: "/", display: "standalone", orientation: "portrait", background_color: "#0C2244", theme_color: "#0C2244", lang: "fr",
     icons: [{ src: "/icons/" + role + "-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/icons/" + role + "-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/icons/" + role + "-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 }
 
